@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Minhas tarefas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --fundo: #e9eef5;
+      --papel: #ffffff;
+      --tinta: #14213d;
+      --tinta-suave: #51607a;
+      --linha: #d3dbe7;
+      --destaque: #2a55f5;
+      --destaque-escuro: #1b3fc4;
+      --ok: #187a52;
+      --ok-fundo: #e2f4ec;
+      --perigo: #b7312f;
+      --perigo-fundo: #fbe8e7;
+      --raio: 10px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--fundo);
+      color: var(--tinta);
+      font-family: "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 17px;
+      line-height: 1.5;
+    }
+
+    .app { max-width: 680px; margin: 0 auto; padding: 40px 16px 80px; }
+
+    /* Cabeçalho + status do sistema (heurística 1) */
+    .topo { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    h1 { margin: 0; font-size: 2.6rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; }
+    .status {
+      font-size: 0.85rem; padding: 4px 12px; border-radius: 999px;
+      background: var(--ok-fundo); color: var(--ok); font-weight: 600;
+    }
+    .status.ocupado { background: #e3e9ff; color: var(--destaque-escuro); }
+    .resumo { margin: 8px 0 24px; color: var(--tinta-suave); }
+
+    /* Formulário */
+    .nova { display: flex; gap: 8px; }
+    .nova label { position: absolute; left: -9999px; }
+    input[type="text"] {
+      flex: 1; min-width: 0; font: inherit; color: inherit;
+      padding: 12px 14px; border: 2px solid var(--linha); border-radius: var(--raio); background: var(--papel);
+    }
+    input[type="text"]:focus { outline: none; border-color: var(--destaque); }
+    .dica { font-size: 0.85rem; color: var(--tinta-suave); margin: 6px 2px 0; display: flex; justify-content: space-between; }
+
+    button { font: inherit; cursor: pointer; border-radius: var(--raio); border: 2px solid transparent; padding: 10px 16px; font-weight: 600; }
+    button:focus-visible, input[type="checkbox"]:focus-visible, summary:focus-visible {
+      outline: 3px solid var(--destaque); outline-offset: 2px;
+    }
+    .primario { background: var(--destaque); color: #fff; }
+    .primario:hover:not(:disabled) { background: var(--destaque-escuro); }
+    .primario:disabled { background: #a9b6d9; cursor: not-allowed; }
+    .secundario { background: transparent; color: var(--tinta); border-color: var(--linha); }
+    .secundario:hover:not(:disabled) { border-color: var(--tinta); }
+    .perigo { color: var(--perigo); }
+    .perigo:hover:not(:disabled) { background: var(--perigo-fundo); border-color: var(--perigo); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .pequeno { padding: 6px 10px; font-size: 0.9rem; }
+
+    /* Filtros (reconhecer em vez de lembrar) */
+    .barra { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: 28px 0 8px; }
+    .filtros { display: inline-flex; background: var(--papel); border: 2px solid var(--linha); border-radius: var(--raio); padding: 3px; gap: 2px; }
+    .filtros button { border: 0; padding: 6px 12px; background: transparent; color: var(--tinta-suave); border-radius: 7px; }
+    .filtros button[aria-pressed="true"] { background: var(--tinta); color: #fff; }
+
+    /* Lista */
+    ul { list-style: none; margin: 0; padding: 0; background: var(--papel); border-radius: var(--raio); border: 2px solid var(--linha); }
+    li { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--linha); }
+    li:last-child { border-bottom: 0; }
+    li input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--ok); flex: none; cursor: pointer; }
+    .titulo { flex: 1; min-width: 0; overflow-wrap: anywhere; cursor: text; }
+    li.feita .titulo { color: var(--tinta-suave); text-decoration: line-through; }
+    .acoes { display: flex; gap: 4px; flex: none; }
+    .corpo { flex: 1; min-width: 0; }
+    .descricao { margin: 2px 0 0; font-size: 0.9rem; color: var(--tinta-suave); white-space: pre-wrap; overflow-wrap: anywhere; }
+    li.editando { align-items: flex-start; }
+    .edicao { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+    .edicao label { font-size: 0.85rem; font-weight: 600; color: var(--tinta-suave); }
+    .edicao .acoes { justify-content: flex-end; margin-top: 4px; }
+    .contador { font-size: 0.8rem; color: var(--tinta-suave); text-align: right; }
+    textarea {
+      font: inherit; color: inherit; width: 100%; min-height: 76px; resize: vertical;
+      padding: 8px 10px; border: 2px solid var(--linha); border-radius: var(--raio); background: var(--papel);
+    }
+    textarea:focus { outline: none; border-color: var(--destaque); }
+    li input[type="text"] { padding: 6px 10px; }
+
+    .vazio { text-align: center; padding: 40px 20px; color: var(--tinta-suave); background: var(--papel); border: 2px dashed var(--linha); border-radius: var(--raio); }
+    .vazio strong { display: block; color: var(--tinta); font-size: 1.15rem; margin-bottom: 4px; }
+
+    /* Erros (heurística 9) */
+    .erro { background: var(--perigo-fundo); color: var(--perigo); border: 2px solid var(--perigo); border-radius: var(--raio); padding: 12px 14px; margin-bottom: 16px; display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+    .erro-campo { color: var(--perigo); font-size: 0.9rem; margin: 6px 2px 0; }
+
+    /* Aviso com "Desfazer" (heurística 3) */
+    .aviso {
+      position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%);
+      background: var(--tinta); color: #fff; padding: 10px 12px 10px 16px; border-radius: var(--raio);
+      display: flex; gap: 12px; align-items: center; max-width: calc(100% - 32px); box-shadow: 0 8px 24px rgba(20, 33, 61, 0.3);
+    }
+    .aviso.erro-aviso { background: var(--perigo); }
+    .aviso button { background: #fff; color: var(--tinta); padding: 4px 12px; }
+
+    /* Ajuda (heurística 10) */
+    details { margin-top: 32px; color: var(--tinta-suave); font-size: 0.95rem; }
+    summary { cursor: pointer; font-weight: 600; color: var(--tinta); }
+    details ul { margin-top: 10px; padding: 12px 16px; list-style: disc inside; }
+    details li { display: list-item; border: 0; padding: 3px 0; }
+    kbd { background: var(--fundo); border: 1px solid var(--linha); border-bottom-width: 2px; border-radius: 5px; padding: 0 6px; font-size: 0.85em; }
+
+    .carregando { text-align: center; padding: 40px; color: var(--tinta-suave); }
+    .spinner { width: 28px; height: 28px; margin: 0 auto 10px; border: 3px solid var(--linha); border-top-color: var(--destaque); border-radius: 50%; animation: gira 0.8s linear infinite; }
+    @keyframes gira { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }
+
+    @media (max-width: 520px) {
+      h1 { font-size: 2rem; }
+      .nova { flex-direction: column; }
+      li { flex-wrap: wrap; }
+      .acoes { width: 100%; justify-content: flex-end; }
+    }
+  </style>
+</head>
+
+<body>
+  <div id="root"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.24.7/babel.min.js"></script>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    // URL do backend publicado na Vercel.
+    const API_URL = ["localhost", "127.0.0.1"].includes(location.hostname)
+      ? "http://localhost:3000"
+      : "https://backend-taina14.vercel.app";
+
+    const MAX = 120;
+    const MAX_DESC = 300;
+
+    // Camada de acesso à API, com mensagens de erro compreensíveis
+    async function api(caminho, opcoes = {}) {
+      let res;
+      try {
+        res = await fetch(API_URL + caminho, {
+          headers: { "Content-Type": "application/json" },
+          ...opcoes,
+        });
+      } catch {
+        throw new Error("Não foi possível falar com o servidor. Verifique sua internet e tente de novo.");
+      }
+      if (!res.ok) {
+        let msg = "Algo deu errado. Tente novamente.";
+        try { msg = (await res.json()).error || msg; } catch {}
+        throw new Error(msg);
+      }
+      return res.status === 204 ? null : res.json();
+    }
+
+    function App() {
+      const [tarefas, setTarefas] = useState([]);
+      const [carregando, setCarregando] = useState(true);
+      const [erroCarga, setErroCarga] = useState("");
+      const [ocupado, setOcupado] = useState(0);
+      const [filtro, setFiltro] = useState("todas");
+      const [texto, setTexto] = useState("");
+      const [erroCampo, setErroCampo] = useState("");
+      const [editandoId, setEditandoId] = useState(null);
+      const [textoEdicao, setTextoEdicao] = useState("");
+      const [descricaoEdicao, setDescricaoEdicao] = useState("");
+      const [aviso, setAviso] = useState(null); // { msg, desfazer?, erro? }
+      const inputRef = useRef(null);
+
+      // Executa uma ação e mostra "Salvando..." enquanto ela roda (heurística 1)
+      async function rastrear(fn) {
+        setOcupado((n) => n + 1);
+        try { return await fn(); }
+        catch (e) { setAviso({ msg: e.message, erro: true }); return undefined; }
+        finally { setOcupado((n) => n - 1); }
+      }
+
+      async function carregar() {
+        setCarregando(true); setErroCarga("");
+        try { setTarefas(await api("/api/tasks")); }
+        catch (e) { setErroCarga(e.message); }
+        finally { setCarregando(false); }
+      }
+
+      useEffect(() => { carregar(); }, []);
+
+      // O aviso some sozinho
+      useEffect(() => {
+        if (!aviso) return;
+        const t = setTimeout(() => setAviso(null), 6000);
+        return () => clearTimeout(t);
+      }, [aviso]);
+
+      // Atalho: "/" foca o campo de nova tarefa (heurística 7)
+      useEffect(() => {
+        const aoTeclar = (e) => {
+          const digitando = ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName);
+          if (e.key === "/" && !digitando) { e.preventDefault(); inputRef.current?.focus(); }
+        };
+        window.addEventListener("keydown", aoTeclar);
+        return () => window.removeEventListener("keydown", aoTeclar);
+      }, []);
+
+      // CREATE
+      async function adicionar(e) {
+        e.preventDefault();
+        const titulo = texto.trim();
+        if (!titulo) { setErroCampo("Digite o nome da tarefa antes de adicionar."); return; }
+        setErroCampo("");
+        const nova = await rastrear(() => api("/api/tasks", { method: "POST", body: JSON.stringify({ title: titulo }) }));
+        if (nova) { setTarefas((t) => [nova, ...t]); setTexto(""); setAviso({ msg: "Tarefa adicionada." }); }
+      }
+
+      // UPDATE (marcar/desmarcar)
+      async function alternar(tarefa) {
+        const atual = await rastrear(() => api(`/api/tasks/${tarefa.id}`, { method: "PUT", body: JSON.stringify({ completed: !tarefa.completed }) }));
+        if (atual) setTarefas((t) => t.map((x) => (x.id === atual.id ? atual : x)));
+      }
+
+      // UPDATE (editar título)
+      function iniciarEdicao(t) { setEditandoId(t.id); setTextoEdicao(t.title); setDescricaoEdicao(t.description || ""); }
+      function cancelarEdicao() { setEditandoId(null); setTextoEdicao(""); setDescricaoEdicao(""); }
+      async function salvarEdicao(t) {
+        const titulo = textoEdicao.trim();
+        if (!titulo) { setAviso({ msg: "O nome da tarefa não pode ficar vazio.", erro: true }); return; }
+        const descricao = descricaoEdicao.trim();
+        if (titulo === t.title && descricao === (t.description || "")) { cancelarEdicao(); return; }
+        const atual = await rastrear(() => api(`/api/tasks/${t.id}`, { method: "PUT", body: JSON.stringify({ title: titulo, description: descricao }) }));
+        if (atual) { setTarefas((l) => l.map((x) => (x.id === atual.id ? atual : x))); cancelarEdicao(); setAviso({ msg: "Tarefa atualizada." }); }
+      }
+
+      // DELETE com opção de desfazer (heurísticas 3 e 5)
+      async function remover(t) {
+        const ok = await rastrear(() => api(`/api/tasks/${t.id}`, { method: "DELETE" }).then(() => true));
+        if (!ok) return;
+        setTarefas((l) => l.filter((x) => x.id !== t.id));
+        setAviso({
+          msg: `"${t.title.length > 30 ? t.title.slice(0, 30) + "…" : t.title}" foi excluída.`,
+          desfazer: async () => {
+            const volta = await rastrear(() => api("/api/tasks", {
+              method: "POST",
+              body: JSON.stringify({ title: t.title, description: t.description || "", completed: t.completed, createdAt: t.createdAt }),
+            }));
+            if (volta) { setTarefas((l) => [...l, volta].sort((a, b) => b.createdAt - a.createdAt)); setAviso({ msg: "Exclusão desfeita." }); }
+          },
+        });
+      }
+
+      async function limparConcluidas() {
+        if (!window.confirm(`Excluir ${concluidas} tarefa(s) concluída(s)? Essa ação não pode ser desfeita.`)) return;
+        const ok = await rastrear(() => api("/api/tasks?completed=true", { method: "DELETE" }).then(() => true));
+        if (ok) { setTarefas((l) => l.filter((x) => !x.completed)); setAviso({ msg: "Tarefas concluídas excluídas." }); }
+      }
+
+      const concluidas = tarefas.filter((t) => t.completed).length;
+      const pendentes = tarefas.length - concluidas;
+      const visiveis = tarefas.filter((t) => filtro === "todas" || (filtro === "pendentes" ? !t.completed : t.completed));
+
+      const filtros = [
+        { id: "todas", nome: "Todas", n: tarefas.length },
+        { id: "pendentes", nome: "Pendentes", n: pendentes },
+        { id: "concluidas", nome: "Concluídas", n: concluidas },
+      ];
+
+      const mensagemVazia = {
+        todas: ["Nenhuma tarefa por aqui", "Escreva uma tarefa no campo acima e clique em Adicionar tarefa."],
+        pendentes: ["Tudo em dia", "Você não tem tarefas pendentes."],
+        concluidas: ["Nada concluído ainda", "Marque uma tarefa como feita para vê-la aqui."],
+      }[filtro];
+
+      return (
+        <main className="app">
+          <header className="topo">
+            <h1>Minhas tarefas</h1>
+            <span className={"status" + (ocupado > 0 ? " ocupado" : "")} role="status" aria-live="polite">
+              {ocupado > 0 ? "Salvando…" : "Tudo salvo"}
+            </span>
+          </header>
+          <p className="resumo">
+            {pendentes === 0 ? "Nenhuma tarefa pendente" : `${pendentes} pendente${pendentes > 1 ? "s" : ""}`}
+            {concluidas > 0 && `, ${concluidas} concluída${concluidas > 1 ? "s" : ""}`}
+          </p>
+
+          <form className="nova" onSubmit={adicionar} noValidate>
+            <label htmlFor="nova-tarefa">Nome da nova tarefa</label>
+            <input
+              id="nova-tarefa" ref={inputRef} type="text" value={texto} maxLength={MAX}
+              placeholder="Ex.: Comprar pão" autoComplete="off"
+              aria-invalid={!!erroCampo} aria-describedby="ajuda-campo"
+              onChange={(e) => { setTexto(e.target.value); if (erroCampo) setErroCampo(""); }}
+            />
+            <button className="primario" type="submit" disabled={ocupado > 0 && !texto.trim()}>Adicionar tarefa</button>
+          </form>
+          <div id="ajuda-campo">
+            {erroCampo
+              ? <p className="erro-campo" role="alert">{erroCampo}</p>
+              : <p className="dica"><span>Pressione <kbd>Enter</kbd> para adicionar</span><span>{texto.length}/{MAX}</span></p>}
+          </div>
+
+          {erroCarga && (
+            <div className="erro" role="alert">
+              <span>{erroCarga}</span>
+              <button className="secundario pequeno" onClick={carregar}>Tentar de novo</button>
+            </div>
+          )}
+
+          <div className="barra">
+            <div className="filtros" role="group" aria-label="Filtrar tarefas">
+              {filtros.map((f) => (
+                <button key={f.id} aria-pressed={filtro === f.id} onClick={() => setFiltro(f.id)}>
+                  {f.nome} ({f.n})
+                </button>
+              ))}
+            </div>
+            <button className="secundario perigo pequeno" onClick={limparConcluidas} disabled={concluidas === 0}>
+              Excluir concluídas
+            </button>
+          </div>
+
+          {carregando ? (
+            <div className="carregando" role="status"><div className="spinner" />Carregando suas tarefas…</div>
+          ) : visiveis.length === 0 && !erroCarga ? (
+            <div className="vazio"><strong>{mensagemVazia[0]}</strong>{mensagemVazia[1]}</div>
+          ) : (
+            <ul aria-label="Lista de tarefas">
+              {visiveis.map((t) => (
+                <li key={t.id} className={(t.completed ? "feita" : "") + (editandoId === t.id ? " editando" : "")}>
+                  <input
+                    type="checkbox" checked={t.completed} onChange={() => alternar(t)}
+                    aria-label={`${t.completed ? "Marcar como pendente" : "Marcar como concluída"}: ${t.title}`}
+                  />
+                  {editandoId === t.id ? (
+                    <div
+                      className="edicao"
+                      onKeyDown={(e) => {
+                        if (e.key === "Escape") cancelarEdicao();
+                        if (e.key === "Enter" && (e.target.tagName === "INPUT" || e.ctrlKey || e.metaKey)) { e.preventDefault(); salvarEdicao(t); }
+                      }}
+                    >
+                      <label htmlFor={"titulo-" + t.id}>Título</label>
+                      <input id={"titulo-" + t.id} type="text" value={textoEdicao} maxLength={MAX} autoFocus
+                        onChange={(e) => setTextoEdicao(e.target.value)} />
+                      <label htmlFor={"desc-" + t.id}>Descrição (opcional)</label>
+                      <textarea id={"desc-" + t.id} value={descricaoEdicao} maxLength={MAX_DESC}
+                        placeholder="Ex.: ligar antes de ir, levar o cartão"
+                        onChange={(e) => setDescricaoEdicao(e.target.value)} />
+                      <div className="contador">{descricaoEdicao.length}/{MAX_DESC}</div>
+                      <div className="acoes">
+                        <button className="primario pequeno" onClick={() => salvarEdicao(t)}>Salvar</button>
+                        <button className="secundario pequeno" onClick={cancelarEdicao}>Cancelar</button>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="corpo" onDoubleClick={() => iniciarEdicao(t)} title="Clique duas vezes para editar">
+                        <span className="titulo">{t.title}</span>
+                        {t.description && <p className="descricao">{t.description}</p>}
+                      </div>
+                      <div className="acoes">
+                        <button className="secundario pequeno" onClick={() => iniciarEdicao(t)}>Editar</button>
+                        <button className="secundario perigo pequeno" onClick={() => remover(t)}>Excluir</button>
+                      </div>
+                    </>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <details>
+            <summary>Ajuda e atalhos</summary>
+            <ul>
+              <li>Digite o nome e pressione <kbd>Enter</kbd> para adicionar uma tarefa.</li>
+              <li>Pressione <kbd>/</kbd> em qualquer lugar da página para ir ao campo de nova tarefa.</li>
+              <li>Clique duas vezes no nome de uma tarefa (ou em Editar) para alterá-la.</li>
+              <li>Ao editar, você também pode escrever uma descrição opcional com detalhes da tarefa.</li>
+              <li>Durante a edição, <kbd>Enter</kbd> (no título) ou <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (na descrição) salva, e <kbd>Esc</kbd> cancela.</li>
+              <li>Excluiu sem querer? Clique em Desfazer no aviso que aparece por alguns segundos.</li>
+            </ul>
+          </details>
+
+          {aviso && (
+            <div className={"aviso" + (aviso.erro ? " erro-aviso" : "")} role={aviso.erro ? "alert" : "status"}>
+              <span>{aviso.msg}</span>
+              {aviso.desfazer && <button onClick={() => { aviso.desfazer(); setAviso(null); }}>Desfazer</button>}
+              <button onClick={() => setAviso(null)} aria-label="Fechar aviso">Fechar</button>
+            </div>
+          )}
+        </main>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>
